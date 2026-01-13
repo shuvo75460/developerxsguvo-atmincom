@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Income - Final Master App</title>
+    <!-- CSS & Icons Links -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --main: #1e3c72; --accent: #2a5298; --bg: #f4f7fe; --bkash: #d12053; --nagad: #ed1c24; }
+        body { background-color: var(--bg); font-family: 'Poppins', 'Hind Siliguri', sans-serif; margin: 0; padding: 0; color: #2d3436; overflow-x: hidden; }
+        
+        .page { display: none; padding-bottom: 100px; animation: fadeIn 0.3s ease; }
+        .active-page { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Loader */
+        #app-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 50000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* Custom Popup Alert System */
+        #custom-alert-box { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 30000; backdrop-filter: blur(5px); }
+        .alert-card { background: #1a1a1a; width: 85%; max-width: 350px; border-radius: 30px; padding: 30px; text-align: center; border: 1px solid #333; color: white !important; }
+        .alert-btn { background: var(--main); color: white; border: none; padding: 10px 30px; border-radius: 12px; font-weight: 600; margin-top: 20px; width: 100%; }
+
+        /* Notif System */
+        .notif-btn { position: relative; font-size: 24px; color: white; cursor: pointer; }
+        .notif-badge { position: absolute; top: -2px; right: -2px; background: #ff3d00; width: 10px; height: 10px; border-radius: 50%; display: none; border: 2px solid var(--main); }
+
+        /* Header & Balance Card */
+        .home-header { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); padding: 25px 20px 50px; color: white !important; border-radius: 0 0 40px 40px; position: relative; }
+        .avatar-img { width: 65px; height: 65px; border-radius: 50%; border: 3px solid white; object-fit: cover; background: #fff; cursor: pointer; }
+        .balance-card { background: rgba(255,255,255,0.15); border-radius: 20px; padding: 20px; margin-top: 20px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); text-align: center; }
+        .status-badge { padding: 6px 15px; border-radius: 20px; font-size: 11px; font-weight: bold; border: none; }
+
+        /* Category Grid */
+        .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 20px; }
+        .cat-card { background: white; border-radius: 20px; padding: 15px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.05); cursor: pointer; border: 1px solid #eee; }
+        .cat-card img { width: 65px; height: 65px; margin-bottom: 10px; border-radius: 12px; object-fit: contain; }
+        .cat-card b { font-size: 13px; color: #333; display: block; line-height: 1.2; }
+
+        /* Profile & Stat Box */
+        .profile-top { background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%); padding: 40px 20px 90px; text-align: center; color: white !important; border-radius: 0 0 45px 45px; }
+        .profile-top h4, .profile-top p { color: white !important; }
+        .stat-row { display: flex; margin: -50px 15px 20px; gap: 10px; position: relative; z-index: 5; }
+        .stat-box { flex: 1; background: white; padding: 15px 5px; border-radius: 15px; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.06); color: #333 !important; min-width: 0; border: 1px solid #f0f0f0; }
+        .stat-box b { display: block; font-size: 11px; color: var(--main); margin-bottom: 2px; }
+        .stat-box span { font-size: 10px; font-weight: 600; opacity: 0.7; }
+
+        .menu-list-card { background: white; margin: 0 15px; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .menu-item { padding: 16px 20px; display: flex; align-items: center; border-bottom: 1px solid #f8f8f8; cursor: pointer; color: #333 !important; text-decoration: none !important; }
+        .menu-item i { width: 35px; color: var(--main); font-size: 18px; }
+
+        /* Payment UI Fix */
+        .pay-box-ui { border-radius: 25px; padding: 35px 25px; color: white !important; width: 92%; max-width: 400px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); text-align: center; margin: 0 auto; }
+        .pay-box-ui h3, .pay-box-ui p, .pay-box-ui b, .pay-box-ui span { color: white !important; font-weight: bold; }
+        .pay-input-field { background: white !important; border-radius: 12px; padding: 13px; margin-bottom: 12px; width: 100%; border: none; text-align: center; font-weight: bold; color: #333 !important; }
+        .bkash-bg { background: var(--bkash); }
+        .nagad-bg { background: var(--nagad); }
+
+        /* History Cards */
+        .history-card { background: white; padding: 15px; border-radius: 15px; margin-bottom: 12px; border-left: 6px solid var(--main); box-shadow: 0 4px 10px rgba(0,0,0,0.05); color: #333 !important; }
+
+        /* Auth Buttons */
+        .btn-main { background: linear-gradient(45deg, var(--main), var(--accent)); color: white !important; border: none; border-radius: 15px; padding: 14px; width: 100%; font-weight: 600; box-shadow: 0 5px 15px rgba(30, 60, 114, 0.3); }
+        .form-control { border-radius: 12px; padding: 13px 18px; background: #f8f9ff; border: 1px solid #eee; font-size: 14px; color: #333 !important; }
+
+        /* Bottom Nav */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; height: 75px; background: white; display: none; justify-content: space-around; align-items: center; border-top: 1px solid #eee; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+        .nav-tab { text-align: center; color: #999; cursor: pointer; font-size: 11px; text-decoration: none !important; }
+        .nav-tab i { font-size: 22px; display: block; margin-bottom: 2px; }
+        .nav-tab.active, .nav-tab.active i { color: var(--main) !important; }
+
+        #maintenance-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 40000; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+        #notice-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 20000; }
+    </style>
+</head>
+<body>
+
+    <!-- Fast Loader Screen -->
+    <div id="app-loader">
+        <div class="spinner-border text-primary mb-3"></div>
+        <b class="text-primary">Loading Smart Income...</b>
+    </div>
+
+    <!-- MAINTENANCE OVERLAY -->
+    <div id="maintenance-overlay">
+        <img src="https://cdn-icons-png.flaticon.com/512/3246/3246261.png" width="100" class="mb-4">
+        <h3 class="fw-bold">মেইনটেন্যান্স চলছে</h3>
+        <p id="m-msg" class="text-muted mb-4"></p>
+        <a id="m-link" href="#" target="_blank" class="btn btn-primary rounded-pill px-5 fw-bold" style="display:none">Contact Support</a>
+    </div>
+
+    <!-- STARTUP NOTICE -->
+    <div id="notice-overlay">
+        <div class="alert-card p-4" style="background: white; color: #333 !important; border-top: 8px solid var(--main);">
+            <i class="fas fa-bullhorn fa-3x text-warning mb-3"></i>
+            <h5 class="fw-bold text-dark text-center">আজকের নোটিশ</h5>
+            <p id="startup-notice-text" class="small text-muted text-center mb-4"></p>
+            <button class="btn btn-primary w-100 rounded-pill fw-bold" onclick="closeNotice()">ঠিক আছে</button>
+        </div>
+    </div>
+
+    <!-- CUSTOM POPUP ALERT -->
+    <div id="custom-alert-box">
+        <div class="alert-card" id="alert-card-inner">
+            <div id="alert-icon-div" class="mb-3"></div>
+            <h5 id="alert-title-text" class="fw-bold">Alert</h5>
+            <p id="alert-msg-text" class="small"></p>
+            <button class="alert-btn" onclick="hideAlert()">OK</button>
+        </div>
+    </div>
+
+    <!-- 1. AUTH PAGES -->
+    <div id="login-page" class="page container">
+        <div class="auth-wrapper"><div class="auth-card shadow-lg">
+            <h3 class="fw-bold text-dark mb-4">Login</h3>
+            <input type="number" id="login-phone" class="form-control mb-3" placeholder="Phone Number">
+            <input type="password" id="login-pass" class="form-control mb-4" placeholder="Password">
+            <button class="btn-main" onclick="handleLogin()">Sign In</button>
+            <p class="mt-4 small">একাউন্ট নেই? <a href="#" onclick="showPage('register-page')" class="text-primary fw-bold">Register Now</a></p>
+        </div></div>
+    </div>
+
+    <div id="register-page" class="page container">
+        <div class="auth-wrapper"><div class="auth-card shadow-lg">
+            <h3 class="fw-bold text-dark mb-4">Register</h3>
+            <input type="text" id="reg-name" class="form-control mb-3" placeholder="Full Name">
+            <input type="number" id="reg-phone" class="form-control mb-3" placeholder="Phone (11 Digit)">
+            <input type="password" id="reg-pass" class="form-control mb-3" placeholder="Password (min 6)">
+            <input type="text" id="reg-refer" class="form-control mb-4" value="X7Y9Z2Q1" placeholder="Refer Code">
+            <button class="btn-main" onclick="handleRegister()">Create Account</button>
+            <p class="mt-4 small"><a href="#" onclick="showPage('login-page')" class="text-primary fw-bold">Login Now</a></p>
+        </div></div>
+    </div>
+
+    <!-- 2. HOME PAGE -->
+    <div id="home-page" class="page">
+        <div class="home-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <img src="" id="h-avatar" class="avatar-img me-3" onclick="showPage('account-page')">
+                    <div><p class="m-0 small opacity-75">স্বাগতম,</p><h5 class="m-0 fw-bold text-white" id="h-name">...</h5></div>
+                </div>
+                <div class="notif-btn" onclick="showNotification()">
+                    <i class="fas fa-bell"></i>
+                    <div id="notif-badge" class="notif-badge"></div>
+                </div>
+            </div>
+            <div class="balance-card">
+                <p class="m-0 small opacity-75">Available Balance</p>
+                <h1 class="fw-bold m-0 text-white">৳ <span id="h-balance">0.00</span></h1>
+                <div class="d-flex justify-content-between mt-3 align-items-center px-2">
+                    <button id="h-status-btn" class="status-badge" onclick="handleActivationClick()">Checking...</button>
+                    <button class="btn btn-sm btn-warning rounded-pill px-3 fw-bold text-dark" onclick="showPage('deposit-selection-page')">Add Balance +</button>
+                </div>
+            </div>
+        </div>
+        <div class="p-3 fw-bold text-dark">🚀 কাজের ক্যাটাগরি</div>
+        <div id="dynamic-category-grid" class="cat-grid"></div>
+    </div>
+
+    <!-- 3. PROFILE PAGE -->
+    <div id="account-page" class="page">
+        <div class="profile-top text-white">
+            <div class="position-relative d-inline-block mb-2">
+                <img src="" id="p-avatar" class="avatar-img shadow">
+                <input type="file" id="p-photo-picker" hidden onchange="uploadPhoto(event)">
+                <div style="position:absolute; bottom:5px; right:0px; background:white; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;" onclick="document.getElementById('p-photo-picker').click()">
+                    <i class="fas fa-camera text-dark" style="font-size:10px;"></i>
+                </div>
+            </div>
+            <h4 class="m-0 fw-bold text-white" id="p-name">...</h4>
+            <p id="p-phone-acc" class="small opacity-75 text-white">...</p>
+        </div>
+        <div class="stat-row">
+            <div class="stat-box"><b>৳ <span id="p-bal">0</span></b><span>Balance</span></div>
+            <div class="stat-box"><b>৳ <span id="p-earn">0</span></b><span>Total Earn</span></div>
+            <div class="stat-box"><b><span id="p-ref-count">0</span></b><span>Referrals</span></div>
+        </div>
+        <div class="menu-list-card">
+            <div class="menu-item" onclick="handleActivationClick()"><i class="fas fa-shield-alt text-success"></i> Account Activation</div>
+            <div class="menu-item" onclick="showPage('deposit-selection-page')"><i class="fas fa-plus-circle text-primary"></i> Add Balance</div>
+            <div class="menu-item" onclick="showPage('withdraw-page')"><i class="fas fa-wallet text-warning"></i> My Wallet & Withdraw</div>
+            <div class="menu-item" onclick="showPage('invite-page')"><i class="fas fa-share-nodes"></i> Refer & Earn</div>
+            <div class="menu-item" onclick="showPage('service-page')"><i class="fas fa-headset text-danger"></i> Customer Service</div>
+            <a href="http://t.me/ShuvoXDK" target="_blank" class="menu-item"><i class="fas fa-code text-primary"></i> <span>Developer Info</span></a>
+            <div class="menu-item text-danger fw-bold" onclick="logout()"><i class="fas fa-power-off"></i> Logout</div>
+        </div>
+    </div>
+
+    <!-- 4. WITHDRAW PAGE -->
+    <div id="withdraw-page" class="page p-3">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('account-page')"></i><h5 class="fw-bold m-0">Withdraw Money</h5></div>
+        <div class="card p-4 border-0 shadow-sm mb-4 text-white bg-primary" style="border-radius:20px;">
+            <p class="m-0 opacity-75">Your Balance</p>
+            <h2 class="fw-bold">৳ <span id="w-balance">0.00</span></h2>
+            <small class="text-white" id="min-withdraw-label">Min Withdraw: ৳...</small>
+        </div>
+        <div class="card p-3 shadow-sm border-0 mb-3" style="border-radius:15px;">
+            <select id="w-method" class="form-select mb-3 border-0 bg-light shadow-none"><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select>
+            <input type="number" id="w-number" class="form-control mb-3 border-0 bg-light" placeholder="Account Number">
+            <input type="number" id="w-amount" class="form-control mb-3 border-0 bg-light" placeholder="Amount (৳)">
+            <button class="btn-main" onclick="requestWithdraw()">Withdraw Request</button>
+        </div>
+        <h6 class="fw-bold mt-4 text-center">Withdraw History</h6>
+        <div id="withdraw-history-list" class="mt-3"></div>
+    </div>
+
+    <!-- 5. FINAL PAYMENT PAGE -->
+    <div id="final-payment-page" class="page p-3">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('home-page')"></i><h5 class="fw-bold m-0" id="pay-title">Payment</h5></div>
+        <div id="pay-card" class="pay-box-ui shadow-lg">
+            <p id="pay-mode-label" class="m-0 small text-white mb-2">...</p>
+            <p class="m-0 small text-white">নিচের নম্বরে টাকা পাঠান:</p>
+            <h3 class="fw-bold my-2 text-white" id="admin-num">...</h3>
+            <button class="btn btn-sm btn-light py-1 mb-4" onclick="copyText('admin-num')">Copy Number</button>
+            <input type="number" id="pay-amt" class="pay-input-field" placeholder="কত টাকা পাঠিয়েছেন?">
+            <input type="text" id="pay-txid" class="pay-input-field" placeholder="ট্রানজেকশন আইডি (TxID)">
+            <button class="btn btn-light w-100 fw-bold py-3 shadow" onclick="submitPayment()">Submit Proof</button>
+        </div>
+    </div>
+
+    <!-- TASK PAGES -->
+    <div id="task-list-page" class="page">
+        <div class="home-header py-4 text-center"><h4 class="fw-bold text-white"><span id="selected-cat-name">Category</span> Tasks</h4></div>
+        <div class="p-3" id="dynamic-task-list"></div>
+    </div>
+
+    <div id="task-form-page" class="page p-3">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('task-list-page')"></i><h5 class="fw-bold m-0">কাজ জমা দিন</h5></div>
+        <div class="card p-4 border-0 shadow-sm mb-4" style="border-radius:25px;">
+            <h4 class="fw-bold mb-2 text-primary" id="exec-task-name">...</h4>
+            <div id="exec-task-rules" class="p-3 bg-light rounded small mb-3 text-muted">...</div>
+            <div id="dynamic-form-fields"></div>
+            <button class="btn-main mt-3" onclick="submitDynamicWork()">সাবমিট টু অ্যাডমিন</button>
+        </div>
+        <h6 class="fw-bold text-center">আপনার কাজের ইতিহাস</h6>
+        <div id="task-user-history" class="mt-3"></div>
+    </div>
+
+    <!-- SELECTIONS -->
+    <div id="deposit-selection-page" class="page p-3">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('home-page')"></i><h5 class="fw-bold m-0">Add Balance</h5></div>
+        <div class="card p-4 mb-3 shadow-sm d-flex flex-row align-items-center" onclick="openPayment('bkash', 'deposit')">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Bkash_logo.png/600px-Bkash_logo.png" width="45" class="me-3"> <b>bKash</b>
+        </div>
+        <div class="card p-4 mb-3 shadow-sm d-flex flex-row align-items-center" onclick="openPayment('nagad', 'deposit')">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Nagad_Logo.svg/1200px-Nagad_Logo.svg.png" width="45" class="me-3"> <b>Nagad</b>
+        </div>
+    </div>
+
+    <div id="activation-selection-page" class="page p-3">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('home-page')"></i><h5 class="fw-bold m-0">Activate Account</h5></div>
+        <div class="card p-4 mb-3 shadow-sm border-0" onclick="openPayment('bkash', 'activation')"><b>bKash (Activation)</b></div>
+        <div class="card p-4 mb-3 shadow-sm border-0" onclick="openPayment('nagad', 'activation')"><b>Nagad (Activation)</b></div>
+    </div>
+
+    <!-- INVITE & SUPPORT -->
+    <div id="invite-page" class="page p-3 text-center">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('account-page')"></i><h5 class="fw-bold m-0">Invite Friends</h5></div>
+        <i class="fas fa-users fa-5x text-primary mb-4 mt-5"></i>
+        <h4 id="p-refer-code" class="fw-bold text-primary">...</h4>
+        <button class="btn-main w-75 mx-auto mt-3" onclick="copyText('p-refer-code')">Copy Referral Code</button>
+    </div>
+
+    <div id="service-page" class="page p-3 text-center">
+        <div class="d-flex align-items-center mb-4 text-dark-fix"><i class="fas fa-arrow-left me-3 fs-4" onclick="showPage('account-page')"></i><h5 class="fw-bold m-0">Support</h5></div>
+        <div class="d-flex flex-column gap-3 mt-5 px-3">
+            <a id="support-wa" href="#" target="_blank" class="btn btn-success rounded-pill p-3 fw-bold">WhatsApp Support</a>
+            <a id="support-tg" href="#" target="_blank" class="btn btn-primary rounded-pill p-3 fw-bold">Telegram Support</a>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bottom-nav" id="bottom-bar">
+        <a class="nav-tab active" onclick="showPage('home-page')"><i class="fas fa-home"></i><span>Home</span></a>
+        <a class="nav-tab" onclick="showPage('invite-page')"><i class="fas fa-user-plus"></i><span>Invite</span></a>
+        <a class="nav-tab" onclick="showPage('account-page')"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+    </div>
+
+    <script>
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCIGuIhoAiBJQKOdOyHKnmTw_X7u9WQ-OQ",
+            authDomain: "smart-income-ed5ce.firebaseapp.com",
+            databaseURL: "https://smart-income-ed5ce-default-rtdb.firebaseio.com",
+            projectId: "smart-income-ed5ce",
+            storageBucket: "smart-income-ed5ce.firebasestorage.app",
+            messagingSenderId: "1025883724674",
+            appId: "1:1025883724674:android:c20a8c5a3075dec0cbcd9b"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let userPhone = localStorage.getItem("userPhone"), userPass = localStorage.getItem("userPass"),
+            userStatus = "Inactive", userBalance = 0, currentTask = null, currentMode = "deposit", 
+            minWithdrawAmt = 200, appAnnouncement = "";
+
+        // Fast UI Navigation
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            const target = document.getElementById(id);
+            if(target) target.classList.add('active-page');
+            document.getElementById('bottom-bar').style.display = ['login-page', 'register-page'].includes(id) ? 'none' : 'flex';
+            
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            const tabs = {'home-page':0, 'invite-page':1, 'account-page':2};
+            if(tabs[id] !== undefined) document.querySelectorAll('.nav-tab')[tabs[id]].classList.add('active');
+        }
+
+        function showPopupNotice() {
+            db.ref('appSettings/notice').once('value', s => {
+                if(s.val() && !window.noticeShown) {
+                    window.noticeShown = true;
+                    document.getElementById('startup-notice-text').innerText = s.val();
+                    document.getElementById('notice-overlay').style.display = 'flex';
+                }
+            });
+        }
+
+        // --- AUTH ---
+        function handleLogin() {
+            const p = document.getElementById('login-phone').value, k = document.getElementById('login-pass').value;
+            db.ref('users/'+p).once('value', snap => {
+                const u = snap.val();
+                if(u && u.password === k) {
+                    localStorage.setItem("userPhone", p); localStorage.setItem("userPass", k);
+                    userPhone = p; userPass = k; initApp();
+                } else showPremiumAlert("Error", "নম্বর বা পাসওয়ার্ড ভুল!");
+            });
+        }
+
+        async function handleRegister() {
+            const n = document.getElementById('reg-name').value, p = document.getElementById('reg-phone').value, k = document.getElementById('reg-pass').value, r = document.getElementById('reg-refer').value;
+            if(!n || !p || k.length < 4) return showPremiumAlert("Alert", "সব তথ্য দিন সঠিকভাবে।");
+            const code = "SI-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+            await db.ref('users/'+p).set({name:n, phone:p, password:k, balance:0, totalEarnings:0, status:"Inactive", myReferCode:code, referBy:r, referCount:0});
+            localStorage.setItem("userPhone", p); localStorage.setItem("userPass", k);
+            userPhone = p; userPass = k; location.reload();
+        }
+
+        // --- Data Sync ---
+        function initApp() {
+            if(!userPhone) { document.getElementById('app-loader').style.display = 'none'; return showPage('login-page'); }
+
+            db.ref('appSettings').on('value', s => {
+                const v = s.val(); if(!v) return;
+                if(v.maintenance) {
+                    document.getElementById('maintenance-overlay').style.display = 'flex';
+                    document.getElementById('m-msg').innerText = v.maintenanceMsg;
+                    if(v.maintenanceLink) { document.getElementById('m-link').href = v.maintenanceLink; document.getElementById('m-link').style.display = 'inline-block'; }
+                } else document.getElementById('maintenance-overlay').style.display = 'none';
+                
+                document.getElementById('admin-num').innerText = v.payNum || "017XXXXXXXX";
+                document.getElementById('support-wa').href = v.whatsapp || "#";
+                document.getElementById('support-tg').href = v.telegram || "#";
+                minWithdrawAmt = v.minWithdraw || 200;
+                document.getElementById('min-withdraw-label').innerText = "Min Withdraw: ৳" + minWithdrawAmt;
+                appAnnouncement = v.announcement || "স্বাগতম!";
+                if(localStorage.getItem("last_notif") !== appAnnouncement) document.getElementById('notif-badge').style.display = 'block';
+            });
+
+            db.ref('users/'+userPhone).on('value', snap => {
+                const u = snap.val(); if(!u) return;
+                userStatus = u.status;
+                userBalance = u.balance || 0;
+                document.getElementById('h-name').innerText = u.name;
+                document.getElementById('p-name').innerText = u.name;
+                const balFormatted = userBalance.toLocaleString();
+                document.getElementById('h-balance').innerText = balFormatted;
+                document.getElementById('p-bal').innerText = balFormatted;
+                document.getElementById('w-balance').innerText = balFormatted;
+                document.getElementById('p-earn').innerText = (u.totalEarnings || 0).toLocaleString();
+                document.getElementById('p-phone-acc').innerText = u.phone;
+                document.getElementById('p-refer-code').innerText = u.myReferCode;
+                
+                const sBtn = document.getElementById('h-status-btn');
+                sBtn.innerText = "Status: " + userStatus;
+                sBtn.className = "status-badge shadow-sm " + (userStatus === 'Active' ? 'bg-success text-white' : 'bg-warning text-dark');
+                
+                const av = u.avatar || "https://api.dicebear.com/7.x/avataaars/svg?seed="+u.name;
+                document.getElementById('h-avatar').src = av; document.getElementById('p-avatar').src = av;
+                
+                document.getElementById('app-loader').style.display = 'none';
+                showPage('home-page');
+            });
+            syncHistory();
+        }
+
+        function syncHistory() {
+            db.ref('categories').on('value', snap => {
+                const g = document.getElementById('dynamic-category-grid'); g.innerHTML = "";
+                snap.forEach(c => { 
+                    const cat = c.val();
+                    g.innerHTML += `<div class="cat-card" onclick="openCategory('${cat.name}')"><img src="${cat.logo}"><b>${cat.name}</b></div>`; 
+                });
+            });
+            db.ref('withdrawRequests').orderByChild('phone').equalTo(userPhone).on('value', snap => {
+                const list = document.getElementById('withdraw-history-list'); list.innerHTML = "";
+                snap.forEach(c => {
+                    const w = c.val(); list.innerHTML += `<div class="history-card"><b>৳${w.amount}</b> | Status: ${w.status}</div>`;
+                });
+            });
+            db.ref('taskSubmissions').orderByChild('phone').equalTo(userPhone).on('value', snap => {
+                const list = document.getElementById('task-user-history'); list.innerHTML = "";
+                snap.forEach(c => {
+                    const t = c.val(); list.innerHTML += `<div class="history-card"><b>${t.taskName}</b> | Status: ${t.status}</div>`;
+                });
+            });
+        }
+
+        function showNotification() {
+            localStorage.setItem("last_notif", appAnnouncement);
+            document.getElementById('notif-badge').style.display = 'none';
+            showPremiumAlert("Notification", appAnnouncement, "fa-bell");
+        }
+
+        // --- CORE SYSTEM LOGIC ---
+        function handleActivationClick() {
+            if(userStatus === "Active") showPremiumAlert("Info", "আপনার একাউন্ট ইতিমধ্যে সচল!");
+            else showPage('activation-selection-page');
+        }
+
+        function openPayment(method, mode) {
+            currentMode = mode;
+            document.getElementById('pay-mode-label').innerText = "Mode: " + mode.toUpperCase();
+            document.getElementById('pay-card').className = "pay-box-ui mx-auto " + (method === 'bkash' ? 'bkash-bg' : 'nagad-bg');
+            showPage('final-payment-page');
+        }
+
+        function submitPayment() {
+            const a = document.getElementById('pay-amt').value, t = document.getElementById('pay-txid').value;
+            if(!a || !t) return showPremiumAlert("Error", "তথ্য দিন।");
+            const path = currentMode === 'deposit' ? 'deposits' : 'activationRequests';
+            db.ref(path).push({ phone:userPhone, amount:a, txid:t, status:"Pending", time:Date.now() });
+            showPremiumAlert("Success", "রিকোয়েস্ট জমা হয়েছে।"); showPage('home-page');
+        }
+
+        function openCategory(name) {
+            if(userStatus !== "Active") return handleActivationClick();
+            document.getElementById('selected-cat-name').innerText = name; showPage('task-list-page');
+            db.ref('tasks').on('value', snap => {
+                const list = document.getElementById('dynamic-task-list'); list.innerHTML = "";
+                snap.forEach(c => {
+                    const t = c.val();
+                    if(t.category === name) {
+                        const lockText = t.minBalance > 0 ? `<small class="text-danger"><i class="fas fa-lock"></i> ৳${t.minBalance} Need</small>` : "";
+                        list.innerHTML += `<div class="card p-3 mb-2 d-flex flex-row justify-content-between align-items-center shadow-sm border-0"><div><b>${t.name}</b><br><small>৳${t.reward}</small> ${lockText}</div><button class="btn btn-primary btn-sm rounded-pill px-3" onclick="loadTaskExec('${c.key}')">View</button></div>`;
+                    }
+                });
+            });
+        }
+
+        // BALANCE LOCK LOGIC ADDED HERE
+        function loadTaskExec(id) {
+            db.ref('tasks/'+id).once('value', snap => {
+                currentTask = snap.val(); currentTask.id = id;
+                const minNeed = Number(currentTask.minBalance || 0);
+
+                // Check Balance Lock
+                if(userBalance < minNeed) {
+                    return showPremiumAlert("Balance Low", `এই কাজটি করতে আপনার একাউন্টে অন্তত ৳${minNeed} থাকা প্রয়োজন।`, "fa-lock");
+                }
+
+                document.getElementById('exec-task-name').innerText = currentTask.name;
+                document.getElementById('exec-task-rules').innerText = currentTask.instructions;
+                const cont = document.getElementById('dynamic-form-fields'); cont.innerHTML = "";
+                const fields = currentTask.fields ? currentTask.fields.split(',') : ["Proof Details"];
+                fields.forEach(f => { cont.innerHTML += `<label class="small fw-bold mt-2">${f.trim()}</label><input type="text" class="form-control dynamic-input mb-2 border-0 bg-light" data-label="${f.trim()}">`; });
+                showPage('task-form-page');
+            });
+        }
+
+        function submitDynamicWork() {
+            let d = ""; document.querySelectorAll('.dynamic-input').forEach(i => d += i.dataset.label + ": " + i.value + " | ");
+            db.ref('taskSubmissions').push({ phone: userPhone, taskId: currentTask.id, taskName: currentTask.name, details:d, status: "Pending", reward: currentTask.reward, time: Date.now() });
+            showPremiumAlert("Success", "কাজ জমা হয়েছে!"); showPage('home-page');
+        }
+
+        async function requestWithdraw() {
+            if(userStatus !== "Active") return showPremiumAlert("Alert", "Activate your account!");
+            const amt = parseFloat(document.getElementById('w-amount').value), num = document.getElementById('w-number').value;
+            if(amt < minWithdrawAmt) return showPremiumAlert("Error", "Min ৳" + minWithdrawAmt);
+            if(userBalance < amt) return showPremiumAlert("Low Balance", "ব্যালেন্স নেই।");
+            
+            db.ref('users/'+userPhone).update({ balance: userBalance - amt });
+            db.ref('withdrawRequests').push({ phone: userPhone, amount: amt, number: num, method: document.getElementById('w-method').value, status: "Pending", time: Date.now() });
+            showPremiumAlert("Success", "Submitted!");
+        }
+
+        function uploadPhoto(event) {
+            const f = event.target.files[0]; if(!f) return;
+            const r = new FileReader(); r.onload = (e) => db.ref('users/'+userPhone).update({ avatar: e.target.result });
+            r.readAsDataURL(f);
+        }
+        function closeNotice() { document.getElementById('notice-overlay').style.display = 'none'; }
+        function logout() { localStorage.clear(); location.reload(); }
+        function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).innerText); showPremiumAlert("Copied", "Copied!"); }
+        function showPremiumAlert(t, m, icon="fa-info-circle") { 
+            document.getElementById('alert-title-text').innerText = t; document.getElementById('alert-msg-text').innerText = m; 
+            document.getElementById('alert-icon-div').innerHTML = `<i class="fas ${icon} fa-4x text-primary"></i>`;
+            document.getElementById('custom-alert-box').style.display = 'flex'; 
+        }
+        function hideAlert() { document.getElementById('custom-alert-box').style.display = 'none'; }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
